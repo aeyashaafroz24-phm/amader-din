@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b2347">
+<title>আমাদের দিন</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #efebf7;
+    --card: #ffffff;
+    --ink: #2b2347;
+    --muted: #7a7194;
+    --line: #ddd6ec;
+    --sun: #f4b63c;
+    --me: #d4507a;
+    --her: #1f8a8a;
+    --accent: var(--me);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1630; --card: #272046; --ink: #f1edfa; --muted: #a79fc4; --line: #3a3160; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Hind Siliguri", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink);
+    padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+    min-height: 100vh; line-height: 1.5;
+  }
+  main { max-width: 480px; margin: 0 auto; padding: 16px 16px 40px; }
+  h1 { font-size: 26px; margin: 8px 0 2px; font-weight: 700; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  input, textarea { font: inherit; color: var(--ink); width: 100%; background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 13px; }
+  input:focus, textarea:focus, button:focus-visible { outline: 3px solid var(--sun); outline-offset: 1px; }
+  .primary { background: var(--ink); color: var(--bg); border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 600; width: 100%; }
+  .err { color: #c0392b; min-height: 22px; margin: 8px 0 0; font-size: 15px; }
+  .stack > * + * { margin-top: 12px; }
+
+  .datebar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .datebar .d { font-weight: 600; font-size: 18px; text-align: center; }
+  .datebar .d small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+  .arrow { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); font-size: 20px; }
+  .arrow:disabled { opacity: .3; cursor: default; }
+
+  .banner { background: var(--ink); color: var(--bg); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; font-weight: 500; }
+  .banner b { color: var(--sun); }
+
+  .card { background: var(--card); border-radius: 20px; padding: 18px; margin-bottom: 14px; border-top: 5px solid var(--accent); }
+  .card.partner { --accent: var(--her); }
+  .card h2 { margin: 0 0 12px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
+  .card h2 .tag { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .row { padding: 10px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; padding-top: 0; }
+  .lbl { color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+  .val { font-size: 17px; font-weight: 600; }
+  .empty { color: var(--muted); font-weight: 400; }
+  .time-btn { width: 100%; text-align: left; background: var(--bg); border: 1.5px dashed var(--accent); border-radius: 12px; padding: 12px 14px; font-weight: 600; }
+  .time-set { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 700; }
+  .link { background: none; border: 0; color: var(--muted); font-size: 14px; text-decoration: underline; padding: 4px; }
+  .moods { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mood { width: 52px; height: 52px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg); font-size: 26px; padding: 0; }
+  .mood[aria-pressed="true"] { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 3px var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { border: 1.5px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .signout { margin-top: 18px; text-align: center; }
+  .loading { text-align: center; color: var(--muted); padding: 60px 0; }
+</style>
+</head>
+<body>
+<main id="app"><div class="loading">লোড হচ্ছে…</div></main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDJXAQuxJ1sjFOxu4apIJpsgKRm5JmqbPo",
+  authDomain: "esha-and-aeyasha.firebaseapp.com",
+  projectId: "esha-and-aeyasha",
+  storageBucket: "esha-and-aeyasha.firebasestorage.app",
+  messagingSenderId: "839544577981",
+  appId: "1:839544577981:web:eb2a27f516a80b63af7cd4"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $app = document.getElementById("app");
+
+const MOODS = [["😄","খুশি"],["😌","শান্ত"],["😴","ঘুম ঘুম"],["😩","ক্লান্ত"],["😤","মেজাজ গরম"],["🥺","মন খারাপ"]];
+const FOODS = ["বিরিয়ানি","খিচুড়ি","চাইনিজ","পিজ্জা","আইসক্রিম","বাইরে খাব"];
+
+let me = null, profiles = {}, dayData = {}, dateKey = keyOf(new Date());
+let unsubProfiles = null, unsubDay = null;
+
+function keyOf(d) {
+  const p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+const todayKey = () => keyOf(new Date());
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtTime = ms => new Date(ms).toLocaleTimeString("bn-BD", { hour: "numeric", minute: "2-digit" });
+const dayRef = () => doc(db, "days", dateKey);
+
+// ---------- auth screens ----------
+function showLogin(msg = "") {
+  $app.innerHTML = `
+    <h1>আমাদের দিন 🌅</h1>
+    <p class="sub">শুধু আমরা দুজন।</p>
+    <form id="login" class="stack">
+      <input id="em" type="email" placeholder="ইমেইল" autocomplete="username" required>
+      <input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" required>
+      <button class="primary" type="submit">ঢুকি</button>
+      <p class="err" id="err">${esc(msg)}</p>
+    </form>`;
+  document.getElementById("login").onsubmit = async e => {
+    e.preventDefault();
+    const err = document.getElementById("err");
+    err.textContent = "";
+    try {
+      await signInWithEmailAndPassword(auth, em.value.trim(), pw.value);
+    } catch (x) {
+      err.textContent = "ইমেইল বা পাসওয়ার্ড মিলছে না। আবার চেষ্টা করো।";
+    }
+  };
+}
+
+function showNameSetup() {
+  $app.innerHTML = `
+    <h1>তোমার নাম কী? 💛</h1>
+    <p class="sub">এই নামটাই অন্যজন দেখবে।</p>
+    <form id="nm" class="stack">
+      <input id="name" placeholder="যেমন: ঈশা" required maxlength="20">
+      <button class="primary" type="submit">শুরু করি</button>
+    </form>`;
+  document.getElementById("nm").onsubmit = async e => {
+    e.preventDefault();
+    await setDoc(doc(db, "profiles", me.uid), { name: name.value.trim(), email: me.email });
+    startApp();
+  };
+}
+
+onAuthStateChanged(auth, async user => {
+  unsubProfiles?.(); unsubDay?.();
+  me = user;
+  if (!user) return showLogin();
+  try {
+    const snap = await getDoc(doc(db, "profiles", user.uid));
+    snap.exists() ? startApp() : showNameSetup();
+  } catch (e) {
+    showLogin("ঢোকা যাচ্ছে না। Firestore rules ঠিক আছে কি না দেখো।");
+    signOut(auth);
+  }
+});
+
+// ---------- main app ----------
+function startApp() {
+  unsubProfiles?.();
+  unsubProfiles = onSnapshot(collection(db, "profiles"), snap => {
+    profiles = {};
+    snap.forEach(d => profiles[d.id] = d.data());
+    render();
+  });
+  watchDay();
+}
+
+function watchDay() {
+  unsubDay?.();
+  dayData = {};
+  unsubDay = onSnapshot(dayRef(), snap => {
+    dayData = snap.exists() ? snap.data() : {};
+    render();
+  });
+}
+
+async function save(fields) {
+  await setDoc(dayRef(), { [me.uid]: fields }, { merge: true });
+}
+
+function render() {
+  if (!me || !profiles[me.uid]) return;
+  const active = document.activeElement;
+  const editing = active && active.closest && active.closest("#mine") && /INPUT|TEXTAREA/.test(active.tagName);
+
+  const isToday = dateKey === todayKey();
+  const partnerId = Object.keys(profiles).find(id => id !== me.uid);
+  const d = new Date(dateKey + "T00:00:00");
+  const dateLabel = d.toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "long" });
+
+  const mine = dayData[me.uid] || {};
+  const theirs = partnerId ? (dayData[partnerId] || {}) : {};
+  const myName = profiles[me.uid].name;
+  const theirName = partnerId ? profiles[partnerId].name : "";
+
+  // who woke first
+  let banner = "";
+  if (mine.wakeAt && theirs.wakeAt) {
+    const first = mine.wakeAt <= theirs.wakeAt ? myName : theirName;
+    const mins = Math.round(Math.abs(mine.wakeAt - theirs.wakeAt) / 60000);
+    banner = `<div class="banner">🌅 <b>${esc(first)}</b> আগে উঠেছে${mins ? ` — ${mins.toLocaleString("bn-BD")} মিনিট আগে` : ""}</div>`;
+  } else if (mine.wakeAt || theirs.wakeAt) {
+    const who = mine.wakeAt ? myName : theirName;
+    banner = `<div class="banner">🌅 <b>${esc(who)}</b> আগে উঠেছে</div>`;
+  }
+
+  const head = `
+    <div class="top"><h1>আমাদের দিন 🌅</h1></div>
+    <div class="datebar">
+      <button class="arrow" data-act="prev" aria-label="আগের দিন">‹</button>
+      <div class="d">${dateLabel}<small>${isToday ? "আজ" : "পুরনো দিন"}</small></div>
+      <button class="arrow" data-act="next" aria-label="পরের দিন" ${isToday ? "disabled" : ""}>›</button>
+    </div>${banner}`;
+
+  const myCard = isToday ? editableCard(myName, mine) : readCard(myName + " (আমি)", mine, false);
+  const theirCard = partnerId
+    ? readCard(theirName, theirs, true)
+    : `<section class="card partner"><h2>অন্যজন</h2><p class="empty">এখনো ঢোকেনি। ওকে ইমেইল-পাসওয়ার্ড দিয়ে ঢুকতে বলো।</p></section>`;
+
+  if (editing) {
+    // keep the card being typed in; refresh everything else
+    document.getElementById("theirs")?.replaceWith(Object.assign(document.createElement("div"), { id: "theirs", innerHTML: theirCard }));
+    return;
+  }
+  $app.innerHTML = head + `<div id="mine">${myCard}</div><div id="theirs">${theirCard}</div>
+    <div class="signout"><button class="link" data-act="out">বের হই</button></div>`;
+}
+
+function editableCard(name, v) {
+  return `
+  <section class="card">
+    <h2>${esc(name)} <span class="tag">আমি</span></h2>
+    <div class="row"><div class="lbl">☀️ ঘুম থেকে উঠেছি</div>
+      ${v.wakeAt
+        ? `<div class="time-set">${fmtTime(v.wakeAt)}<button class="link" data-act="clear" data-f="wakeAt">মুছি</button></div>`
+        : `<button class="time-btn" data-act="now" data-f="wakeAt">এখন উঠলাম — সময় সেভ করো</button>`}
+    </div>
+    <div class="row"><div class="lbl">🏠 বাড়ি ফিরেছি</div>
+      ${v.homeAt
+        ? `<div class="time-set">${fmtTime(v.homeAt)}<button class="link" data-act="clear" data-f="homeAt">মুছি</button></div>`
+        : `<button class="time-btn" data-act="now" data-f="homeAt">এখন ফিরলাম — সময় সেভ করো</button>`}
+    </div>
+    <div class="row"><div class="lbl">আজ মনটা কেমন?</div>
+      <div class="moods">${MOODS.map(([e, t]) => `<button class="mood" data-mood="${e}" aria-label="${t}" aria-pressed="${v.mood === e}">${e}</button>`).join("")}</div>
+    </div>
+    <div class="row"><div class="lbl">🍛 আজ কী খেতে ইচ্ছে করছে?</div>
+      <input data-field="craving" value="${esc(v.craving)}" placeholder="যা মনে আসে…">
+      <div class="chips">${FOODS.map(f => `<button class="chip" data-food="${f}">${f}</button>`).join("")}</div>
+    </div>
+    <div class="row"><div class="lbl">📝 ছোট্ট নোট</div>
+      <textarea data-field="note" rows="3" placeholder="অন্যজনের জন্য দুই লাইন…">${esc(v.note)}</textarea>
+    </div>
+  </section>`;
+}
+
+function readCard(name, v, partner) {
+  const none = `<span class="empty">এখনো না</span>`;
+  return `
+  <section class="card ${partner ? "partner" : ""}">
+    <h2>${esc(name)}</h2>
+    <div class="row"><div class="lbl">☀️ ঘুম থেকে উঠেছে</div><div class="val">${v.wakeAt ? fmtTime(v.wakeAt) : none}</div></div>
+    <div class="row"><div class="lbl">🏠 বাড়ি ফিরেছে</div><div class="val">${v.homeAt ? fmtTime(v.homeAt) : none}</div></div>
+    <div class="row"><div class="lbl">মনটা কেমন</div><div class="val">${v.mood ? `<span style="font-size:30px">${v.mood}</span> ${esc((MOODS.find(m => m[0] === v.mood) || [])[1] || "")}` : none}</div></div>
+    <div class="row"><div class="lbl">🍛 খেতে ইচ্ছে</div><div class="val">${v.craving ? esc(v.craving) : none}</div></div>
+    <div class="row"><div class="lbl">📝 নোট</div><div class="val" style="font-weight:500;white-space:pre-wrap">${v.note ? esc(v.note) : none}</div></div>
+  </section>`;
+}
+
+// ---------- events ----------
+$app.addEventListener("click", async e => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  const act = t.dataset.act;
+  if (act === "now") return save({ [t.dataset.f]: Date.now() });
+  if (act === "clear") return save({ [t.dataset.f]: null });
+  if (act === "out") return signOut(auth);
+  if (act === "prev" || act === "next") {
+    const d = new Date(dateKey + "T00:00:00");
+    d.setDate(d.getDate() + (act === "prev" ? -1 : 1));
+    dateKey = keyOf(d);
+    return watchDay();
+  }
+  if (t.dataset.mood) return save({ mood: dayData[me.uid]?.mood === t.dataset.mood ? null : t.dataset.mood });
+  if (t.dataset.food) return save({ craving: t.dataset.food });
+});
+
+$app.addEventListener("change", e => {
+  const f = e.target.dataset?.field;
+  if (f) save({ [f]: e.target.value.trim() });
+});
+</script>
+</body>
+</html>
